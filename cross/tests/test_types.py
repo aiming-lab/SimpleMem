@@ -312,6 +312,37 @@ class TestContextBundle:
         bundle = ContextBundle()
         assert bundle.render(max_tokens=100) == ""
 
+    @pytest.mark.parametrize(
+        "budget, expected",
+        [
+            (4, ""),
+            (5, "Timeline observations:\n- Read: providers_llmisvc.go"),
+            (12, "Session summaries:\n- Implement the following fix in this repository."),
+        ],
+    )
+    def test_render_only_charges_for_headings_with_content(self, budget, expected):
+        # Request excerpt and first tool call from Harbor's trajectory_pass.json.
+        session = "a3b10bae-3ebd-4b8e-8779-3d21ce098521"
+        bundle = ContextBundle(
+            session_summaries=[
+                SessionSummary(
+                    memory_session_id=session,
+                    timestamp=datetime.fromisoformat("2026-06-16T12:35:24.221+00:00"),
+                    request="Implement the following fix in this repository.",
+                )
+            ],
+            timeline_observations=[
+                CrossObservation(
+                    memory_session_id=session,
+                    timestamp=datetime.fromisoformat("2026-06-16T12:35:30.872+00:00"),
+                    type=ObservationType.discovery,
+                    title="Read",
+                    subtitle="providers_llmisvc.go",
+                )
+            ],
+        )
+        assert bundle.render(max_tokens=budget) == expected
+
     def test_render_with_summaries(self):
         now = datetime.now(timezone.utc)
         bundle = ContextBundle(

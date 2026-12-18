@@ -159,19 +159,24 @@ class ContextBundle(BaseModel):
 
         lines: list[str] = []
         token_count = 0
+        pending_heading = ""
 
         def try_add(line: str) -> None:
-            nonlocal token_count
+            nonlocal token_count, pending_heading
             if not line:
                 return
-            next_tokens = estimate_tokens(line)
+            # Charge the heading only when the first item in its section fits.
+            next_tokens = estimate_tokens(pending_heading) + estimate_tokens(line)
             if token_count + next_tokens > max_tokens:
                 return
+            if pending_heading:
+                lines.append(pending_heading)
+                pending_heading = ""
             lines.append(line)
             token_count += next_tokens
 
         if self.session_summaries:
-            try_add("Session summaries:")
+            pending_heading = "Session summaries:"
             for summary in self.session_summaries:
                 text = (
                     summary.completed
@@ -183,7 +188,7 @@ class ContextBundle(BaseModel):
                 try_add(f"- {text}")
 
         if self.timeline_observations:
-            try_add("Timeline observations:")
+            pending_heading = "Timeline observations:"
             for observation in self.timeline_observations:
                 detail = observation.subtitle or observation.narrative or ""
                 line = f"- {observation.title}"
@@ -192,7 +197,7 @@ class ContextBundle(BaseModel):
                 try_add(line)
 
         if self.memory_entries:
-            try_add("Memory entries:")
+            pending_heading = "Memory entries:"
             for entry in self.memory_entries:
                 line = f"- {entry.lossless_restatement}"
                 try_add(line)
