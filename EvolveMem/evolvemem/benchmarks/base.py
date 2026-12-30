@@ -192,8 +192,8 @@ def multiple_choice_match(prediction: str, ground_truth_letter: str) -> float:
     if not pred:
         return 0.0
     # Case 1: first alphabetic letter mentioned inside a word-boundary/paren
-    m = re.search(r"(?:^|[^A-Za-z])([A-Z])(?:[^A-Za-z]|$)", pred.upper())
-    if m and m.group(1) == gt:
+    matches = re.findall(r"(?:^|[^A-Za-z])([A-Z])(?:[^A-Za-z]|$)", pred.upper())
+    if matches and all(letter == gt for letter in matches):
         return 1.0
     return 0.0
 
@@ -211,5 +211,14 @@ def accuracy_with_choices(
         pred_tokens = set(_tokenize(prediction))
         gt_tokens = set(_tokenize(gt_text))
         if gt_tokens and pred_tokens >= gt_tokens:
+            # A full-text answer is correct only when it identifies one
+            # option. Mentioning another complete option makes the response
+            # ambiguous, even when it also contains the gold text.
+            for letter, text in choices.items():
+                if letter == gt_letter:
+                    continue
+                other_tokens = set(_tokenize(text))
+                if other_tokens and pred_tokens >= other_tokens and not gt_tokens >= other_tokens:
+                    return 0.0
             return 1.0
     return 0.0

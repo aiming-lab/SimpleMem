@@ -163,8 +163,8 @@ def mcq_accuracy(pred: str, gt_letter: str) -> float:
     gt = str(gt_letter).strip().upper()
     if not gt:
         return 0.0
-    m = _LETTER_RE.search(str(pred).upper())
-    return 1.0 if (m and m.group(1) == gt) else 0.0
+    matches = _LETTER_RE.findall(str(pred).upper())
+    return 1.0 if matches and all(letter == gt for letter in matches) else 0.0
 
 
 def mcq_accuracy_with_text(pred: str, gt_letter: str, choices: dict[str, str]) -> float:
@@ -176,9 +176,16 @@ def mcq_accuracy_with_text(pred: str, gt_letter: str, choices: dict[str, str]) -
         return 0.0
     pt = set(_tok(pred))
     gt_t = set(_tok(gt_text))
-    if not gt_t:
+    if not gt_t or not gt_t <= pt:
         return 0.0
-    return 1.0 if gt_t <= pt else 0.0
+    # Do not award a score when the response names another complete option.
+    for letter, text in choices.items():
+        if letter == gt_letter:
+            continue
+        other_t = set(_tok(text))
+        if other_t and other_t <= pt and not gt_t >= other_t:
+            return 0.0
+    return 1.0
 
 
 # ── LLM-as-judge (LongMemEval style, optional) ──
