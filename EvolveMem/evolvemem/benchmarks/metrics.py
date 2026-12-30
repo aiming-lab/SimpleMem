@@ -183,7 +183,7 @@ def mcq_accuracy_with_text(pred: str, gt_letter: str, choices: dict[str, str]) -
         if letter == gt_letter:
             continue
         other_t = set(_tok(text))
-        if other_t and other_t <= pt:
+        if other_t and other_t <= pt and not gt_t >= other_t:
             return 0.0
     return 1.0
 

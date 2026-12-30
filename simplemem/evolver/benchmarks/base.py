@@ -218,7 +218,7 @@ def accuracy_with_choices(
                 if letter == gt_letter:
                     continue
                 other_tokens = set(_tokenize(text))
-                if other_tokens and pred_tokens >= other_tokens:
+                if other_tokens and pred_tokens >= other_tokens and not gt_tokens >= other_tokens:
                     return 0.0
             return 1.0
     return 0.0

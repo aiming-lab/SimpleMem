@@ -30,3 +30,9 @@ def test_mcq_accuracy_with_text_rejects_multiple_options():
     assert mcq_accuracy_with_text(
         "Apple slices, peanut brittle, rice crackers or plain yoghurt", "B", CHOICES
     ) == 0.0
+
+
+def test_overlapping_option_text_does_not_reject_gold():
+    choices = {"A": "Apple", "B": "Apple slices", "C": "Rice crackers"}
+    assert accuracy_with_choices("Apple slices", "B", choices) == 1.0
+    assert mcq_accuracy_with_text("Apple slices", "B", choices) == 1.0
